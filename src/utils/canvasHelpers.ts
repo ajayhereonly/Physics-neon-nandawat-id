@@ -1,4 +1,5 @@
-import { ThemeMode } from '../types/physics';
+import { ResolvedThemeTokens, ThemeMode } from '../types/physics';
+import { getActiveGlobalThemeTokens } from './themeEngine';
 
 export type VectorLineStyle = 'solid' | 'dashed' | 'double' | 'dotted';
 export type HatchPattern = 'solid' | 'diagonal' | 'cross' | 'hollow';
@@ -20,15 +21,45 @@ export interface CanvasPalette {
 }
 
 /**
- * Classroom B&W Projector Palette OR Soft Dark AMOLED Cyan Mobile Palette.
- * light  = White Board (#FFFFFF bg, #000000 ink)
- * dark   = Black Board (#000000 bg, #FFFFFF ink)
- * amoled = Soft Dark AMOLED (#060A13 bg, #E2E8F0 ink, #22D3EE cyan accent)
+ * Classroom B&W Projector Palette OR Active Curated / Custom Theme Palette.
+ * Supports AMOLED Cyan, Midnight Emerald, Nord, Warm Sepia, Chalk, Classroom Ink, & User Custom Themes.
  */
-export function getCanvasPalette(theme: ThemeMode, isAmoled?: boolean): CanvasPalette {
-  const amoledActive =
-    isAmoled ??
-    (typeof document !== 'undefined' && document.documentElement.classList.contains('mobile-amoled'));
+export function getCanvasPalette(
+  theme: ThemeMode,
+  themeTokensOrAmoled?: boolean | ResolvedThemeTokens
+): CanvasPalette {
+  const activeTokens =
+    typeof themeTokensOrAmoled === 'object' && themeTokensOrAmoled !== null
+      ? themeTokensOrAmoled
+      : getActiveGlobalThemeTokens();
+
+  if (
+    activeTokens &&
+    (typeof themeTokensOrAmoled === 'object' || activeTokens.polarity === theme) &&
+    activeTokens.isStyledSkin
+  ) {
+    return {
+      bg: activeTokens.canvasBg,
+      surface: activeTokens.surface,
+      ink: activeTokens.ink,
+      inkInvert: activeTokens.onAccent,
+      inkMuted: activeTokens.inkMuted,
+      accent: activeTokens.accent,
+      gridMajor: activeTokens.canvasGridMajor,
+      gridMinor: activeTokens.canvasGridMinor,
+      axis: activeTokens.canvasAxis,
+      fillSoft: activeTokens.surfaceElevated,
+      ground: activeTokens.canvasGround,
+      isDark: activeTokens.polarity === 'dark',
+      isAmoled: activeTokens.id === 'amoled-cyan',
+    };
+  }
+
+  const amoledFallback =
+    typeof themeTokensOrAmoled === 'boolean'
+      ? themeTokensOrAmoled
+      : typeof document !== 'undefined' &&
+        document.documentElement.classList.contains('mobile-amoled');
 
   if (theme === 'light') {
     return {
@@ -47,7 +78,7 @@ export function getCanvasPalette(theme: ThemeMode, isAmoled?: boolean): CanvasPa
       isAmoled: false,
     };
   }
-  if (amoledActive) {
+  if (amoledFallback) {
     return {
       bg: '#060A13',
       surface: '#0D1422',

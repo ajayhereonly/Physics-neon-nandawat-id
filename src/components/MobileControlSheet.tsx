@@ -45,8 +45,8 @@ export const MobileControlSheet: React.FC<MobileControlSheetProps> = ({
 
   if (!open) return null;
 
-  const fillHex = isAmoled && theme === 'dark' ? '#22D3EE' : theme === 'dark' ? '#FFFFFF' : '#000000';
-  const emptyHex = isAmoled && theme === 'dark' ? '#1E293B' : theme === 'dark' ? '#262626' : '#E5E5E5';
+  const fillHex = 'var(--theme-accent, #000000)';
+  const emptyHex = 'var(--theme-slider-empty, #e5e5e5)';
   const primaryReadout = telemetry?.readouts[0];
 
   const nudgeParam = (key: string, min: number, max: number, step: number, dir: 1 | -1) => {

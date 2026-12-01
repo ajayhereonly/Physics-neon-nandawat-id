@@ -11,11 +11,13 @@ import {
   LanguageMode,
   LiveSimTelemetry,
   PhysicsSimulation,
+  ResolvedThemeTokens,
   SceneMode,
   SimCallout3D,
   ThemeMode,
 } from '../types/physics';
 import { getBilingualPrimary, UI_TEXT } from '../utils/bilingual';
+import { getActiveGlobalThemeTokens, hexToNumber, mixHex } from '../utils/themeEngine';
 import { ChalkboardOverlay } from './ChalkboardOverlay';
 import { stopPhysicsAudio, syncPhysicsAudioFrame } from '../utils/physicsAudio';
 import { SceneRig } from '../engines/rigs3d/rigHelpers';
@@ -51,6 +53,7 @@ interface Simulation3DCanvasProps {
   showGrid: boolean;
   theme: ThemeMode;
   isAmoled?: boolean;
+  themeTokens?: ResolvedThemeTokens;
   language: LanguageMode;
   sceneMode?: SceneMode;
   resetToken: number;
@@ -85,8 +88,59 @@ function disposeObject3D(root: THREE.Object3D) {
   });
 }
 
-function makePalette3D(theme: ThemeMode, isAmoled = false) {
+function makePalette3D(
+  theme: ThemeMode,
+  isAmoled = false,
+  themeTokens?: ResolvedThemeTokens
+) {
   const isDark = theme === 'dark';
+  const activeTokens = themeTokens ?? getActiveGlobalThemeTokens();
+  const useStyled = activeTokens && activeTokens.isStyledSkin && activeTokens.polarity === theme;
+
+  if (useStyled) {
+    const bgHex = hexToNumber(activeTokens.canvasBg);
+    const primaryHex = hexToNumber(activeTokens.accent);
+    const secondaryHex = hexToNumber(activeTokens.surface);
+    const midHex = hexToNumber(activeTokens.inkMuted);
+    const gridMain = hexToNumber(mixHex(activeTokens.canvasAxis, activeTokens.canvasBg, 0.55));
+    const gridSub = hexToNumber(mixHex(activeTokens.ink, activeTokens.canvasBg, 0.85));
+    const inkHex = hexToNumber(activeTokens.ink);
+    return {
+      bg: bgHex,
+      primaryHex,
+      secondaryHex,
+      midHex,
+      gridMain,
+      gridSub,
+      solidMat: () =>
+        new THREE.MeshStandardMaterial({
+          color: inkHex,
+          roughness: 0.42,
+          metalness: 0.12,
+        }),
+      contrastMat: () =>
+        new THREE.MeshStandardMaterial({
+          color: secondaryHex,
+          roughness: 0.5,
+          metalness: 0.08,
+        }),
+      edgeMat: () =>
+        new THREE.LineBasicMaterial({
+          color: primaryHex,
+        }),
+      mutedLineMat: () =>
+        new THREE.LineBasicMaterial({
+          color: midHex,
+        }),
+      dashedLineMat: () =>
+        new THREE.LineDashedMaterial({
+          color: inkHex,
+          dashSize: 0.25,
+          gapSize: 0.16,
+        }),
+    };
+  }
+
   const amoled =
     isDark &&
     (isAmoled ||
@@ -1411,6 +1465,7 @@ export function Simulation3DCanvas({
   showGrid,
   theme,
   isAmoled = false,
+  themeTokens,
   language,
   sceneMode = 'lab',
   resetToken,
@@ -1517,7 +1572,7 @@ export function Simulation3DCanvas({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
-    const pal = makePalette3D(theme, isAmoled);
+    const pal = makePalette3D(theme, isAmoled, themeTokens);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(pal.bg);
     // Horizon-matched fog softens distant grid edges without washing out foreground apparatus
@@ -1898,7 +1953,7 @@ export function Simulation3DCanvas({
         host.removeChild(renderer.domElement);
       }
     };
-  }, [simulation.id, theme, sceneMode, isAmoled]);
+  }, [simulation.id, theme, sceneMode, isAmoled, themeTokens]);
 
   const applyCameraPreset = (preset: CameraPreset) => {
     setActivePreset(preset);

@@ -137,8 +137,8 @@ export function ControlConceptDeck({
             const currentVal = params[v.key] ?? v.defaultValue;
             const pct = v.max === v.min ? 50 : ((currentVal - v.min) / (v.max - v.min)) * 100;
             const secondaryLabel = getBilingualSecondary(v.label, language);
-            const fillHex = isAmoled && theme === 'dark' ? '#22D3EE' : theme === 'dark' ? '#FFFFFF' : '#000000';
-            const emptyHex = isAmoled && theme === 'dark' ? '#1E293B' : theme === 'dark' ? '#262626' : '#E5E5E5';
+            const fillHex = 'var(--theme-accent, #000000)';
+            const emptyHex = 'var(--theme-slider-empty, #e5e5e5)';
 
             return (
               <div key={v.key} className="space-y-2">

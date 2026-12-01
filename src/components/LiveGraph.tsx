@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { LiveSimTelemetry, ThemeMode } from '../types/physics';
+import { LiveSimTelemetry, ResolvedThemeTokens, ThemeMode } from '../types/physics';
 import { getCanvasPalette } from '../utils/canvasHelpers';
 import { formatPhysicsNumber } from '../utils/mathParser';
 
@@ -10,6 +10,7 @@ interface LiveGraphProps {
   yLabel: string;
   theme: ThemeMode;
   isAmoled?: boolean;
+  themeTokens?: ResolvedThemeTokens;
   compact?: boolean;
 }
 
@@ -20,6 +21,7 @@ export function LiveGraph({
   yLabel,
   theme,
   isAmoled = false,
+  themeTokens,
   compact = false,
 }: LiveGraphProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -40,7 +42,7 @@ export function LiveGraph({
     ctx.scale(dpr, dpr);
     const w = rect.width;
     const h = rect.height;
-    const p = getCanvasPalette(theme, isAmoled);
+    const p = getCanvasPalette(theme, themeTokens ?? isAmoled);
 
     ctx.fillStyle = p.bg;
     ctx.fillRect(0, 0, w, h);
@@ -183,7 +185,7 @@ export function LiveGraph({
       ctx.fill();
       ctx.restore();
     }
-  }, [telemetry, theme, isAmoled]);
+  }, [telemetry, theme, isAmoled, themeTokens]);
 
   return (
     <div className="rounded-xl border-2 border-black dark:border-white bg-white dark:bg-black overflow-hidden">

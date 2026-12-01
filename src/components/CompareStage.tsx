@@ -4,6 +4,7 @@ import {
   LanguageMode,
   LiveSimTelemetry,
   PhysicsSimulation,
+  ResolvedThemeTokens,
   ThemeMode,
 } from '../types/physics';
 import { getComparePresetB } from '../data/simulations';
@@ -20,6 +21,7 @@ interface CompareStageProps {
   showGrid: boolean;
   theme: ThemeMode;
   isAmoled?: boolean;
+  themeTokens?: ResolvedThemeTokens;
   language: LanguageMode;
   resetToken: number;
   stepToken: number;
@@ -45,6 +47,7 @@ export function CompareStage({
   showGrid,
   theme,
   isAmoled = false,
+  themeTokens,
   language,
   resetToken,
   stepToken,
@@ -79,8 +82,8 @@ export function CompareStage({
     setLocalReset((n) => n + 1);
   };
 
-  const fillHex = isAmoled && theme === 'dark' ? '#22D3EE' : theme === 'dark' ? '#FFFFFF' : '#000000';
-  const emptyHex = isAmoled && theme === 'dark' ? '#1E293B' : theme === 'dark' ? '#262626' : '#E5E5E5';
+  const fillHex = 'var(--theme-accent, #000000)';
+  const emptyHex = 'var(--theme-slider-empty, #e5e5e5)';
   const combinedReset = resetToken + localReset;
 
   return (
@@ -109,7 +112,7 @@ export function CompareStage({
             showGrid={showGrid}
             theme={theme}
             isAmoled={isAmoled}
-            isAmoled={isAmoled}
+            themeTokens={themeTokens}
             resetToken={combinedReset}
             stepToken={stepToken}
             isDrawing={false}
@@ -190,6 +193,7 @@ export function CompareStage({
             showGrid={showGrid}
             theme={theme}
             isAmoled={isAmoled}
+            themeTokens={themeTokens}
             resetToken={combinedReset}
             stepToken={stepToken}
             isDrawing={false}

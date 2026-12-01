@@ -17,6 +17,7 @@ import {
   Mic,
   Minus,
   MoreHorizontal,
+  Palette,
   PanelRightClose,
   PanelRightOpen,
   Pause,
@@ -36,6 +37,7 @@ import {
   LanguageMode,
   LiveSimTelemetry,
   PhysicsSimulation,
+  ResolvedThemeTokens,
   SceneMode,
   ThemeMode,
   WhatIfPrompt,
@@ -52,6 +54,7 @@ interface MobileLandscapeShellProps {
   language: LanguageMode;
   theme: ThemeMode;
   isAmoled?: boolean;
+  themeTokens?: ResolvedThemeTokens;
   activeSimulation: PhysicsSimulation;
   params: Record<string, number>;
   telemetry: LiveSimTelemetry | null;
@@ -72,6 +75,7 @@ interface MobileLandscapeShellProps {
   onSelectView: (view: AppView) => void;
   onStepSimulation: (offset: 1 | -1) => void;
   onToggleTheme: () => void;
+  onOpenThemeStudio?: () => void;
   onOpenMore: () => void;
   onOpenInstallCenter: () => void;
   onOpenLiveTutor: () => void;
@@ -97,6 +101,7 @@ export const MobileLandscapeShell: React.FC<MobileLandscapeShellProps> = ({
   language,
   theme,
   isAmoled = false,
+  themeTokens,
   activeSimulation,
   params,
   telemetry,
@@ -117,6 +122,7 @@ export const MobileLandscapeShell: React.FC<MobileLandscapeShellProps> = ({
   onSelectView,
   onStepSimulation,
   onToggleTheme,
+  onOpenThemeStudio,
   onOpenMore,
   onOpenInstallCenter,
   onOpenLiveTutor,
@@ -218,6 +224,20 @@ export const MobileLandscapeShell: React.FC<MobileLandscapeShellProps> = ({
           >
             <HardDriveDownload className="w-4 h-4" />
           </button>
+          {onOpenThemeStudio && (
+            <button
+              type="button"
+              onClick={() => {
+                onHapticTap();
+                onOpenThemeStudio();
+              }}
+              aria-label="Open Theme Studio"
+              title="Theme Studio"
+              className="w-10 h-8 rounded-lg border border-black/30 dark:border-white/30 flex items-center justify-center hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black cursor-pointer"
+            >
+              <Palette className="w-4 h-4 theme-accent-text" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -392,6 +412,7 @@ export const MobileLandscapeShell: React.FC<MobileLandscapeShellProps> = ({
                   showGrid={showGrid}
                   theme={theme}
                   isAmoled={isAmoled}
+                  themeTokens={themeTokens}
                   language={language}
                   sceneMode={sceneMode}
                   resetToken={resetToken}
@@ -415,6 +436,7 @@ export const MobileLandscapeShell: React.FC<MobileLandscapeShellProps> = ({
                   strobeEnabled={strobeEnabled}
                   theme={theme}
                   isAmoled={isAmoled}
+                  themeTokens={themeTokens}
                   language={language}
                   sceneMode={sceneMode}
                   resetToken={resetToken}
@@ -671,6 +693,7 @@ export const MobileLandscapeShell: React.FC<MobileLandscapeShellProps> = ({
                       yLabel={activeSimulation.graphYLabel}
                       theme={theme}
                       isAmoled={isAmoled}
+                      themeTokens={themeTokens}
                       compact
                     />
 

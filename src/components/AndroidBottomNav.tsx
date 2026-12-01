@@ -11,6 +11,7 @@ import {
   LogOut,
   Maximize2,
   MoreHorizontal,
+  Palette,
   Plane,
   Smartphone,
   Sparkles,
@@ -19,17 +20,24 @@ import {
   Vibrate,
   X,
 } from 'lucide-react';
-import { AppView, LanguageMode, ThemeMode, ThemePreference } from '../types/physics';
+import {
+  AppView,
+  LanguageMode,
+  ResolvedThemeTokens,
+  ThemeMode,
+  ThemePresetId,
+} from '../types/physics';
 import { LandscapePref } from '../utils/useMobileLandscape';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useFirebaseSync } from '../contexts/FirebaseContext';
+import { CURATED_THEME_PRESETS } from '../utils/themeEngine';
 
 interface AndroidBottomNavProps {
   view: AppView;
   language: LanguageMode;
   theme: ThemeMode;
-  themePref: ThemePreference;
-  isAmoled: boolean;
+  themePref: ThemePresetId;
+  resolvedTheme: ResolvedThemeTokens;
   isPresenterMode: boolean;
   hideBottomBar?: boolean;
   moreOpen: boolean;
@@ -39,7 +47,8 @@ interface AndroidBottomNavProps {
   landscapePref: LandscapePref;
   onSelectView: (view: AppView) => void;
   onSetMoreOpen: (open: boolean) => void;
-  onThemePrefChange: (pref: ThemePreference) => void;
+  onThemePrefChange: (pref: ThemePresetId) => void;
+  onOpenThemeStudio: () => void;
   onLanguageChange: (lang: LanguageMode) => void;
   onToggleHaptics: () => void;
   onToggleWakeLock: () => void;
@@ -53,7 +62,7 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
   view,
   language,
   themePref,
-  isAmoled,
+  resolvedTheme,
   isPresenterMode,
   hideBottomBar = false,
   moreOpen,
@@ -64,6 +73,7 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
   onSelectView,
   onSetMoreOpen,
   onThemePrefChange,
+  onOpenThemeStudio,
   onLanguageChange,
   onToggleHaptics,
   onToggleWakeLock,
@@ -387,28 +397,41 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
                   ))}
                 </div>
 
-                {/* Visual Theme Selector (Auto · Mobile AMOLED Cyan · White · Black) */}
-                <div className="space-y-1.5">
+                {/* Visual Theme Quick Pack + Theme Studio */}
+                <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-mono font-bold text-neutral-600 dark:text-neutral-400">
                     <span className="inline-flex items-center gap-1.5">
                       <Contrast className="w-3.5 h-3.5" />
-                      <span>{language === 'hi' ? 'थीम मोड' : 'Visual Theme'}</span>
+                      <span>{language === 'hi' ? 'थीम और रंग' : 'Visual Theme'}</span>
                     </span>
-                    <span className="amoled-cyan-text">
-                      {isAmoled
-                        ? language === 'hi'
-                          ? 'AMOLED सायन सक्रिय'
-                          : 'AMOLED Cyan Active'
-                        : ''}
+                    <span className="inline-flex items-center gap-1.5 theme-accent-text">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                        style={{ backgroundColor: resolvedTheme.accent }}
+                      />
+                      <span>{language === 'hi' ? resolvedTheme.name.hi : resolvedTheme.name.en}</span>
                     </span>
                   </div>
-                  <div className="grid grid-cols-4 gap-1 p-1 rounded-xl border-2 border-black dark:border-white">
+
+                  <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl border-2 border-black dark:border-white">
                     {(
                       [
-                        { id: 'auto', label: language === 'hi' ? 'ऑटो' : 'Auto' },
-                        { id: 'mobile-amoled', label: 'AMOLED' },
-                        { id: 'light', label: language === 'hi' ? 'सफ़ेद' : 'White' },
-                        { id: 'dark', label: language === 'hi' ? 'काला' : 'Black' },
+                        { id: 'auto' as ThemePresetId, label: language === 'hi' ? 'ऑटो' : 'Auto', dot: resolvedTheme.accent },
+                        ...CURATED_THEME_PRESETS.map((p) => ({
+                          id: p.id as ThemePresetId,
+                          label:
+                            p.id === 'amoled-cyan'
+                              ? 'AMOLED'
+                              : p.id === 'midnight-emerald'
+                                ? 'Emerald'
+                                : p.id === 'warm-sepia'
+                                  ? 'Sepia'
+                                  : p.id === 'ink-light'
+                                    ? 'Ink'
+                                    : p.name.en,
+                          dot: p.colors.accent,
+                        })),
+                        { id: 'custom' as ThemePresetId, label: language === 'hi' ? 'कस्टम' : 'Custom', dot: null },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -416,18 +439,51 @@ export const AndroidBottomNav: React.FC<AndroidBottomNavProps> = ({
                         type="button"
                         onClick={() => {
                           onHapticTap();
-                          onThemePrefChange(opt.id);
+                          if (opt.id === 'custom') {
+                            onThemePrefChange('custom');
+                          } else {
+                            onThemePrefChange(opt.id);
+                          }
                         }}
-                        className={`min-h-[42px] rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`min-h-[44px] px-1.5 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1 ${
                           themePref === opt.id
                             ? 'bg-black text-white dark:bg-white dark:text-black'
                             : 'text-black dark:text-white'
                         }`}
                       >
-                        {opt.label}
+                        {opt.dot ? (
+                          <span
+                            aria-hidden="true"
+                            className="w-2 h-2 rounded-full shrink-0 border border-black/20 dark:border-white/25"
+                            style={{ backgroundColor: opt.dot }}
+                          />
+                        ) : (
+                          <Palette className="w-3 h-3 shrink-0" />
+                        )}
+                        <span className="truncate">{opt.label}</span>
                       </button>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onHapticTap();
+                      onSetMoreOpen(false);
+                      onOpenThemeStudio();
+                    }}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border-2 border-black dark:border-white flex items-center justify-between gap-2 text-xs font-extrabold cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Palette className="w-4 h-4 theme-accent-text" />
+                      <span>
+                        {language === 'hi'
+                          ? 'थीम स्टूडियो · कस्टम रंग चुनें'
+                          : 'Open Theme Studio · Customize Colors'}
+                      </span>
+                    </span>
+                    <span className="font-mono text-xs">→</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">

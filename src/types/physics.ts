@@ -5,7 +5,49 @@ export interface BilingualText {
 
 export type LanguageMode = 'en' | 'hi' | 'dual';
 export type ThemeMode = 'dark' | 'light';
-export type ThemePreference = 'auto' | 'mobile-amoled' | 'light' | 'dark';
+export type ThemePresetId =
+  | 'auto'
+  | 'amoled-cyan'
+  | 'midnight-emerald'
+  | 'nord'
+  | 'warm-sepia'
+  | 'chalk'
+  | 'ink-light'
+  | 'custom';
+export type ThemePreference = ThemePresetId;
+
+export interface CustomThemeColors {
+  bg: string;
+  surface: string;
+  accent: string;
+}
+
+export interface ResolvedThemeTokens {
+  id: ThemePresetId;
+  name: BilingualText;
+  description: BilingualText;
+  polarity: ThemeMode;
+  isStyledSkin: boolean;
+  bg: string;
+  bgHeader: string;
+  surface: string;
+  surfaceElevated: string;
+  surfaceHover: string;
+  ink: string;
+  inkMuted: string;
+  accent: string;
+  onAccent: string;
+  accentSoft: string;
+  accentBorder: string;
+  border: string;
+  borderMuted: string;
+  sliderTrackEmpty: string;
+  canvasBg: string;
+  canvasGridMajor: string;
+  canvasGridMinor: string;
+  canvasAxis: string;
+  canvasGround: string;
+}
 export type SceneMode = 'lab' | 'reallife';
 export type SimplicityLevel = 1 | 2 | 3;
 export type NarratorStyle = 'live-slider' | 'walkthrough' | 'reallife';

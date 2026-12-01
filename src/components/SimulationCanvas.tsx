@@ -7,12 +7,14 @@ import {
   LanguageMode,
   LiveSimTelemetry,
   PhysicsSimulation,
+  ResolvedThemeTokens,
   SceneMode,
   ThemeMode,
 } from '../types/physics';
 import { resetBuiltinState, stepAndRenderBuiltinSim } from '../engines/builtinEngines';
 import { stepAndRenderCustomSim } from '../engines/customParametricEngine';
 import { drawRealLife2DOverlay } from '../engines/realLife2dOverlay';
+import { getCanvasPalette } from '../utils/canvasHelpers';
 import { ChalkboardOverlay } from './ChalkboardOverlay';
 import { stopPhysicsAudio, syncPhysicsAudioFrame } from '../utils/physicsAudio';
 
@@ -28,6 +30,7 @@ interface SimulationCanvasProps {
   strobeClearToken?: number;
   theme: ThemeMode;
   isAmoled?: boolean;
+  themeTokens?: ResolvedThemeTokens;
   language?: LanguageMode;
   sceneMode?: SceneMode;
   resetToken: number;
@@ -74,6 +77,7 @@ export function SimulationCanvas({
   strobeClearToken = 0,
   theme,
   isAmoled = false,
+  themeTokens,
   language = 'en',
   sceneMode = 'lab',
   resetToken,
@@ -141,6 +145,7 @@ export function SimulationCanvas({
     showGrid,
     theme,
     isAmoled,
+    themeTokens,
     language,
     sceneMode,
     isDrawing,
@@ -156,6 +161,7 @@ export function SimulationCanvas({
     showGrid,
     theme,
     isAmoled,
+    themeTokens,
     language,
     sceneMode,
     isDrawing,
@@ -502,8 +508,8 @@ export function SimulationCanvas({
     const { scale, panX, panY } = viewRef.current;
     const strobeCfg = strobeConfigRef.current;
 
-    const bgHex =
-      p.isAmoled && p.theme === 'dark' ? '#060A13' : p.theme === 'dark' ? '#000000' : '#ffffff';
+    const canvasPal = getCanvasPalette(p.theme, p.themeTokens ?? p.isAmoled);
+    const bgHex = canvasPal.bg;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = bgHex;
@@ -511,12 +517,7 @@ export function SimulationCanvas({
 
     if (scale < 0.985) {
       ctx.save();
-      ctx.strokeStyle =
-        p.isAmoled && p.theme === 'dark'
-          ? 'rgba(34,211,238,0.12)'
-          : p.theme === 'dark'
-            ? 'rgba(255,255,255,0.08)'
-            : 'rgba(0,0,0,0.07)';
+      ctx.strokeStyle = canvasPal.gridMinor;
       ctx.lineWidth = 1;
       for (let gx = 0; gx < width; gx += 24) {
         ctx.beginPath();
@@ -601,8 +602,7 @@ export function SimulationCanvas({
     }
 
     if (scale < 0.985) {
-      ctx.strokeStyle =
-        p.isAmoled && p.theme === 'dark' ? '#22d3ee' : p.theme === 'dark' ? '#ffffff' : '#000000';
+      ctx.strokeStyle = canvasPal.accent;
       ctx.lineWidth = 1.5 / scale;
       ctx.strokeRect(0, 0, width, height);
     }

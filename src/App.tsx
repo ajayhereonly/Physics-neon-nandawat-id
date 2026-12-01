@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Columns2,
   Compass,
-  Contrast,
   Grid,
   HelpCircle,
   Layers,
@@ -19,6 +18,7 @@ import {
   Maximize2,
   Mic,
   Minimize2,
+  Palette,
   PanelRightClose,
   PanelRightOpen,
   Pause,
@@ -27,7 +27,6 @@ import {
   RotateCcw,
   SkipForward,
   SlidersHorizontal,
-  Smartphone,
   Wrench,
   X,
 } from 'lucide-react';
@@ -45,14 +44,16 @@ import {
   AutoFixBannerData,
   ChalkStroke,
   ChalkTone,
+  CustomThemeColors,
   DrawingTool,
   LanguageMode,
   LiveSimTelemetry,
   PhysicsSimulation,
+  ResolvedThemeTokens,
   SceneMode,
   SolverStudioTab,
   ThemeMode,
-  ThemePreference,
+  ThemePresetId,
   WhatIfPrompt,
 } from './types/physics';
 import { getBilingualPrimary, getBilingualSecondary, UI_TEXT } from './utils/bilingual';
@@ -81,16 +82,23 @@ import { MobileControlSheet } from './components/MobileControlSheet';
 import { MobileLandscapeShell } from './components/MobileLandscapeShell';
 import { LiveTutorDrawer } from './components/LiveTutorDrawer';
 import { SpeakToAskBox } from './components/SpeakToAskBox';
+import { ThemeStudioModal } from './components/ThemeStudioModal';
 import { useFirebaseSync } from './contexts/FirebaseContext';
 import { playSliderStepCue, stopPhysicsAudio } from './utils/physicsAudio';
 import { narratorEngine } from './utils/narratorEngine';
 import { triggerHaptic, useWakeLock } from './utils/androidFeedback';
 import { useMobileLandscape } from './utils/useMobileLandscape';
 import { captureAndSaveLabSnapshot } from './utils/labSnapshot';
+import {
+  applyThemeToDom,
+  CURATED_THEME_PRESETS,
+  loadStoredCustomColors,
+  loadStoredThemePreference,
+  resolveThemeTokens,
+  STORAGE_LEGACY_POLARITY,
+} from './utils/themeEngine';
 
 const STORAGE_CUSTOM_SIMS = 'physicalive_custom_sims_v1';
-const STORAGE_POLARITY = 'physicalive_bw_polarity';
-const STORAGE_THEME_PREF = 'physicalive_theme_pref_v2';
 const STORAGE_LANG = 'physicalive_lang';
 const STORAGE_HAPTICS = 'physicalive_haptics_v1';
 
@@ -131,19 +139,13 @@ function loadSavedCustomSims(): PhysicsSimulation[] {
 }
 
 export default function App() {
-  // Auto on Mobile (Soft Dark AMOLED Cyan) + Manual Switcher across Auto, AMOLED Cyan, Classroom White & Black
-  const [themePref, setThemePref] = useState<ThemePreference>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_THEME_PREF);
-      if (saved === 'auto' || saved === 'mobile-amoled' || saved === 'light' || saved === 'dark') {
-        return saved;
-      }
-    } catch {}
-    return 'auto';
-  });
+  // Unified Theme Engine: Smart Auto + Curated Best Themes + Custom 3-Color Builder
+  const [themePref, setThemePref] = useState<ThemePresetId>(loadStoredThemePreference);
+  const [customColors, setCustomColors] = useState<CustomThemeColors>(loadStoredCustomColors);
+  const [themeStudioOpen, setThemeStudioOpen] = useState(false);
   const [desktopPolarity, setDesktopPolarity] = useState<ThemeMode>(() => {
     try {
-      return localStorage.getItem(STORAGE_POLARITY) === 'dark' ? 'dark' : 'light';
+      return localStorage.getItem(STORAGE_LEGACY_POLARITY) === 'dark' ? 'dark' : 'light';
     } catch {
       return 'light';
     }
@@ -151,31 +153,42 @@ export default function App() {
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(detectMobileViewport);
   const [mobileSliderSheetOpen, setMobileSliderSheetOpen] = useState(false);
 
-  const isAmoled = themePref === 'mobile-amoled' || (themePref === 'auto' && isMobileViewport);
-  const theme: ThemeMode = isAmoled
-    ? 'dark'
-    : themePref === 'auto'
-      ? desktopPolarity
-      : themePref;
+  const resolvedTheme = useMemo<ResolvedThemeTokens>(
+    () => resolveThemeTokens(themePref, customColors, isMobileViewport, desktopPolarity),
+    [themePref, customColors, isMobileViewport, desktopPolarity]
+  );
+  const theme: ThemeMode = resolvedTheme.polarity;
+  const isAmoled = resolvedTheme.id === 'amoled-cyan';
 
-  const handleSelectThemePref = useCallback((next: ThemePreference) => {
+  const handleSelectThemePref = useCallback((next: ThemePresetId) => {
     setThemePref(next);
-    if (next === 'light' || next === 'dark') {
-      setDesktopPolarity(next);
+    if (next === 'ink-light' || next === 'warm-sepia') {
+      setDesktopPolarity('light');
+    } else if (
+      next === 'amoled-cyan' ||
+      next === 'midnight-emerald' ||
+      next === 'nord' ||
+      next === 'chalk'
+    ) {
+      setDesktopPolarity('dark');
     }
   }, []);
 
-  const cycleThemePref = useCallback(() => {
-    const order: ThemePreference[] = ['auto', 'mobile-amoled', 'light', 'dark'];
-    const idx = order.indexOf(themePref);
-    handleSelectThemePref(order[(idx + 1) % order.length]);
-  }, [themePref, handleSelectThemePref]);
+  const handleUpdateCustomColors = useCallback(
+    (nextColors: CustomThemeColors, activateCustom = true) => {
+      setCustomColors(nextColors);
+      if (activateCustom) {
+        setThemePref('custom');
+      }
+    },
+    []
+  );
 
   const handleQuickToggleBw = useCallback(() => {
     if (theme === 'dark') {
-      handleSelectThemePref('light');
+      handleSelectThemePref('ink-light');
     } else {
-      handleSelectThemePref(isMobileViewport ? 'mobile-amoled' : 'dark');
+      handleSelectThemePref(isMobileViewport ? 'amoled-cyan' : 'chalk');
     }
   }, [theme, isMobileViewport, handleSelectThemePref]);
 
@@ -313,31 +326,10 @@ export default function App() {
     };
   }, []);
 
-  // Sync Tailwind dark class, Soft Dark AMOLED Cyan class, AND Android system status bar theme-color meta tag
+  // Sync Tailwind dark class, CSS custom properties, and Android status bar theme-color
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    if (isAmoled) {
-      root.classList.add('mobile-amoled');
-    } else {
-      root.classList.remove('mobile-amoled');
-    }
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute(
-        'content',
-        isAmoled ? '#05080f' : theme === 'dark' ? '#000000' : '#ffffff'
-      );
-    }
-    try {
-      localStorage.setItem(STORAGE_THEME_PREF, themePref);
-      localStorage.setItem(STORAGE_POLARITY, theme);
-    } catch {}
-  }, [theme, isAmoled, themePref]);
+    applyThemeToDom(resolvedTheme, themePref, customColors);
+  }, [resolvedTheme, themePref, customColors]);
 
   useEffect(() => {
     try {
@@ -826,6 +818,7 @@ export default function App() {
           language={language}
           theme={theme}
           isAmoled={isAmoled}
+          themeTokens={resolvedTheme}
           activeSimulation={activeSimulation}
           params={params}
           telemetry={telemetry}
@@ -852,6 +845,7 @@ export default function App() {
           }}
           onStepSimulation={stepSimulationByOffset}
           onToggleTheme={handleQuickToggleBw}
+          onOpenThemeStudio={() => setThemeStudioOpen(true)}
           onOpenMore={() => setMoreSheetOpen(true)}
           onOpenInstallCenter={() => setInstallCenterOpen(true)}
           onOpenLiveTutor={() => setLiveTutorOpen(true)}
@@ -952,30 +946,23 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         fireHaptic('tap');
-                        cycleThemePref();
+                        setThemeStudioOpen(true);
                       }}
-                      aria-label="Switch visual theme (Auto, AMOLED Cyan, White, Black)"
-                      className="md:hidden inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-extrabold rounded-lg border-2 border-black dark:border-white bg-white dark:bg-black text-black dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+                      aria-label="Open Theme Studio and switch themes"
+                      className="md:hidden inline-flex items-center gap-1.5 px-3 min-h-[44px] max-w-[168px] text-xs font-extrabold rounded-lg border-2 border-black dark:border-white bg-white dark:bg-black text-black dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      {isAmoled ? (
-                        <Smartphone className="w-4 h-4 amoled-cyan-text" />
-                      ) : (
-                        <Contrast className="w-4 h-4" />
-                      )}
-                      <span>
+                      <span
+                        aria-hidden="true"
+                        className="w-3 h-3 rounded-full border border-black/20 dark:border-white/30 shrink-0"
+                        style={{ backgroundColor: resolvedTheme.accent }}
+                      />
+                      <Palette className="w-3.5 h-3.5 theme-accent-text shrink-0" />
+                      <span className="truncate">
                         {themePref === 'auto'
                           ? isAmoled
                             ? 'Auto · AMOLED'
                             : 'Auto'
-                          : themePref === 'mobile-amoled'
-                            ? 'AMOLED'
-                            : themePref === 'dark'
-                              ? language === 'hi'
-                                ? 'काला'
-                                : 'Black'
-                              : language === 'hi'
-                                ? 'सफ़ेद'
-                                : 'White'}
+                          : getBilingualPrimary(resolvedTheme.name, language)}
                       </span>
                     </button>
                     <button
@@ -1265,31 +1252,48 @@ export default function App() {
                 </div>
 
                 <div
-                  className="hidden md:inline-flex items-center gap-0.5 p-1 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-black"
+                  className="hidden md:inline-flex items-center gap-1 p-1 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-black"
                   role="group"
-                  aria-label="Visual theme selector"
+                  aria-label="Curated theme quick switcher and Theme Studio"
                 >
-                  {(
-                    [
-                      { id: 'auto', label: 'Auto' },
-                      { id: 'mobile-amoled', label: 'AMOLED' },
-                      { id: 'light', label: 'White' },
-                      { id: 'dark', label: 'Black' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => handleSelectThemePref(opt.id)}
-                      className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                        themePref === opt.id
-                          ? 'bg-black text-white dark:bg-white dark:text-black'
-                          : 'text-black dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  {CURATED_THEME_PRESETS.map((preset) => {
+                    const isSelected = resolvedTheme.id === preset.id && themePref !== 'custom';
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleSelectThemePref(preset.id)}
+                        title={getBilingualPrimary(preset.name, language)}
+                        aria-label={`Switch to ${preset.name.en} theme`}
+                        aria-pressed={isSelected}
+                        className={`w-7 h-7 rounded-md flex items-center justify-center transition-transform cursor-pointer ${
+                          isSelected
+                            ? 'ring-2 ring-black dark:ring-white bg-neutral-100 dark:bg-neutral-900 scale-105'
+                            : 'hover:scale-105'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="w-4 h-4 rounded-full border border-black/25 dark:border-white/30"
+                          style={{
+                            background: `linear-gradient(135deg, ${preset.colors.surface} 48%, ${preset.colors.accent} 52%)`,
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
+                  <span
+                    aria-hidden="true"
+                    className="w-px h-5 bg-neutral-300 dark:bg-neutral-700 mx-0.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setThemeStudioOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-md text-black dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Palette className="w-3.5 h-3.5 theme-accent-text" />
+                    <span>{language === 'hi' ? 'थीम स्टूडियो' : 'Theme Studio'}</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1868,13 +1872,14 @@ export default function App() {
                     showGrid={showGrid}
                     theme={theme}
                     isAmoled={isAmoled}
+                    themeTokens={resolvedTheme}
                     language={language}
                     resetToken={resetToken}
                     stepToken={stepToken}
                   />
                 ) : (
                   <>
-                    {/* 60fps Pure B&W / AMOLED Cyan Physics Canvas (2D or Interactive 3D Three.js Stage) + Pinch Zoom + Double-Tap Play/Pause */}
+                    {/* 60fps Themed Physics Canvas (2D or Interactive 3D Three.js Stage) + Pinch Zoom + Double-Tap Play/Pause */}
                     <div
                       ref={stageContainerRef}
                       className="relative"
@@ -1891,6 +1896,7 @@ export default function App() {
                             showGrid={showGrid}
                             theme={theme}
                             isAmoled={isAmoled}
+                            themeTokens={resolvedTheme}
                             language={language}
                             sceneMode={sceneMode}
                             resetToken={resetToken}
@@ -1915,6 +1921,7 @@ export default function App() {
                             strobeEnabled={strobeEnabled}
                             theme={theme}
                             isAmoled={isAmoled}
+                            themeTokens={resolvedTheme}
                             language={language}
                             sceneMode={sceneMode}
                             resetToken={resetToken}
@@ -1961,7 +1968,7 @@ export default function App() {
                       language={language}
                     />
 
-                    {/* High-Contrast B&W / AMOLED Cyan Real-Time Graph */}
+                    {/* High-Contrast Themed Real-Time Graph */}
                     <LiveGraph
                       telemetry={telemetry}
                       title={getBilingualPrimary(activeSimulation.graphTitle, language)}
@@ -1969,6 +1976,7 @@ export default function App() {
                       yLabel={activeSimulation.graphYLabel}
                       theme={theme}
                       isAmoled={isAmoled}
+                      themeTokens={resolvedTheme}
                       compact={isPresenterMode}
                     />
                   </>
@@ -2058,6 +2066,7 @@ export default function App() {
         stepToken={stepToken}
         theme={theme}
         isAmoled={isAmoled}
+        themeTokens={resolvedTheme}
         language={language}
         onTelemetry={setTelemetry}
         lastChangedVarKey={lastChangedVarKey}
@@ -2089,7 +2098,7 @@ export default function App() {
         language={language}
         theme={theme}
         themePref={themePref}
-        isAmoled={isAmoled}
+        resolvedTheme={resolvedTheme}
         isPresenterMode={isPresenterMode}
         hideBottomBar={useLandscapeStudio}
         moreOpen={moreSheetOpen}
@@ -2107,14 +2116,24 @@ export default function App() {
         onSetMoreOpen={setMoreSheetOpen}
         onThemePrefChange={(nextPref) => {
           handleSelectThemePref(nextPref);
-          const labels: Record<ThemePreference, { en: string; hi: string }> = {
-            auto: { en: 'Auto Theme (AMOLED on Mobile)', hi: 'ऑटो थीम (मोबाइल पर AMOLED)' },
-            'mobile-amoled': { en: 'Mobile AMOLED Cyan Active', hi: 'AMOLED सायन थीम सक्रिय' },
-            light: { en: 'Classroom White Board', hi: 'सफ़ेद क्लासरूम बोर्ड' },
-            dark: { en: 'Classroom Black Board', hi: 'काला क्लासरूम बोर्ड' },
-          };
-          showToast(language === 'hi' ? labels[nextPref].hi : labels[nextPref].en);
+          if (nextPref === 'auto') {
+            showToast(
+              language === 'hi'
+                ? 'ऑटो थीम सक्रिय (मोबाइल पर AMOLED)'
+                : 'Auto Theme Active (AMOLED on Mobile)'
+            );
+          } else if (nextPref === 'custom') {
+            showToast(language === 'hi' ? 'कस्टम थीम सक्रिय' : 'Custom Theme Active');
+          } else {
+            const preset = CURATED_THEME_PRESETS.find((p) => p.id === nextPref);
+            if (preset) {
+              showToast(
+                language === 'hi' ? `${preset.name.hi} सक्रिय` : `${preset.name.en} Theme Active`
+              );
+            }
+          }
         }}
+        onOpenThemeStudio={() => setThemeStudioOpen(true)}
         onLanguageChange={setLanguage}
         onToggleHaptics={() => {
           setHapticsEnabled((prev) => {
@@ -2154,6 +2173,22 @@ export default function App() {
           );
         }}
         onOpenInstallCenter={() => setInstallCenterOpen(true)}
+        onHapticTap={() => fireHaptic('tap')}
+      />
+
+      {/* Interactive Theme Studio Modal (Curated Best Themes + 3-Color Custom Builder) */}
+      <ThemeStudioModal
+        open={themeStudioOpen}
+        onClose={() => setThemeStudioOpen(false)}
+        language={language}
+        activePreset={themePref}
+        resolvedTheme={resolvedTheme}
+        customColors={customColors}
+        isMobileViewport={isMobileViewport}
+        onSelectPreset={(preset) => {
+          handleSelectThemePref(preset);
+        }}
+        onUpdateCustomColors={handleUpdateCustomColors}
         onHapticTap={() => fireHaptic('tap')}
       />
 

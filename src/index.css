@@ -7,6 +7,25 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+:root {
+  --theme-bg: #ffffff;
+  --theme-bg-header: rgba(255, 255, 255, 0.94);
+  --theme-card: #ffffff;
+  --theme-elevated: #f4f4f5;
+  --theme-hover: #f4f4f5;
+  --theme-ink: #000000;
+  --theme-ink-muted: #525252;
+  --theme-accent: #000000;
+  --theme-on-accent: #ffffff;
+  --theme-accent-soft: rgba(0, 0, 0, 0.08);
+  --theme-accent-border: rgba(0, 0, 0, 0.45);
+  --theme-border: #000000;
+  --theme-border-muted: #d4d4d8;
+  --theme-slider-empty: #e5e5e5;
+  --theme-canvas-bg: #ffffff;
+  --theme-accent-glow: rgba(0, 0, 0, 0.16);
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -23,7 +42,7 @@
   }
 }
 
-/* Extra-bold high-contrast Black & White Projector range sliders */
+/* Extra-bold high-contrast Projector & Theme-Aware range sliders */
 input[type="range"].physics-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -104,300 +123,219 @@ input[type="range"].physics-slider::-moz-range-thumb {
   }
 }
 
-/* Soft Dark AMOLED with Cyan Accents Theme Layer */
-html.mobile-amoled,
-html.mobile-amoled body {
-  background-color: #05080f;
-  color: #f1f5f9;
+/* ============================================================================
+   Unified Theme Engine Skin Layer (Curated Presets + Custom Palette)
+   ============================================================================ */
+html.theme-skin,
+html.theme-skin body {
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
+}
+
+html.theme-skin.dark,
+html.theme-skin.dark body {
   color-scheme: dark;
 }
 
-.mobile-amoled .amoled-root-bg {
-  background-color: #05080f;
-  color: #f1f5f9;
+.theme-skin .amoled-root-bg {
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
 }
 
-.mobile-amoled .dark\:bg-black {
-  background-color: #0d1422;
+/* Dark Themes (AMOLED Cyan, Midnight Emerald, Nord, Chalk, Custom Dark) */
+.theme-skin.dark .dark\:bg-black {
+  background-color: var(--theme-card);
 }
 
-.mobile-amoled header.dark\:bg-black,
-.mobile-amoled footer.dark\:bg-black {
-  background-color: rgba(5, 8, 15, 0.92);
+.theme-skin.dark .dark\:bg-black\/95 {
+  background-color: var(--theme-bg-header);
+}
+
+.theme-skin.dark header.dark\:bg-black,
+.theme-skin.dark footer.dark\:bg-black {
+  background-color: var(--theme-bg-header);
   backdrop-filter: blur(12px);
 }
 
-.mobile-amoled .dark\:bg-neutral-900 {
-  background-color: #131d31;
+.theme-skin.dark .dark\:bg-neutral-900 {
+  background-color: var(--theme-elevated);
 }
 
-.mobile-amoled .dark\:bg-neutral-950 {
-  background-color: #090e1a;
+.theme-skin.dark .dark\:bg-neutral-950 {
+  background-color: var(--theme-bg);
 }
 
-.mobile-amoled .dark\:bg-white {
-  background-color: #22d3ee;
+.theme-skin.dark .dark\:bg-white {
+  background-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:bg-white\/90 {
-  background-color: rgba(34, 211, 238, 0.92);
+.theme-skin.dark .dark\:bg-white\/90 {
+  background-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:text-white {
-  color: #f1f5f9;
+.theme-skin.dark .dark\:text-white {
+  color: var(--theme-ink);
 }
 
-.mobile-amoled .dark\:text-black {
-  color: #041018;
+.theme-skin.dark .dark\:text-black {
+  color: var(--theme-on-accent);
 }
 
-.mobile-amoled .dark\:text-neutral-300 {
-  color: #cbd5e1;
+.theme-skin.dark .dark\:text-neutral-300,
+.theme-skin.dark .dark\:text-neutral-400 {
+  color: var(--theme-ink-muted);
 }
 
-.mobile-amoled .dark\:text-neutral-400 {
-  color: #94a3b8;
+.theme-skin.dark .dark\:border-white {
+  border-color: var(--theme-border);
 }
 
-.mobile-amoled .dark\:border-white {
-  border-color: rgba(148, 163, 184, 0.24);
+.theme-skin.dark .dark\:border-white.dark\:bg-white,
+.theme-skin.dark .dark\:border-white.amoled-cyan-border {
+  border-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:border-white.dark\:bg-white,
-.mobile-amoled .dark\:border-white.amoled-cyan-border {
-  border-color: #22d3ee;
+.theme-skin.dark .dark\:border-neutral-600,
+.theme-skin.dark .dark\:border-neutral-700,
+.theme-skin.dark .dark\:border-neutral-800 {
+  border-color: var(--theme-border-muted);
 }
 
-.mobile-amoled .dark\:border-neutral-600,
-.mobile-amoled .dark\:border-neutral-700,
-.mobile-amoled .dark\:border-neutral-800 {
-  border-color: rgba(148, 163, 184, 0.2);
-}
-
-.mobile-amoled .border-2.dark\:border-white {
+.theme-skin.dark .border-2.dark\:border-white {
   border-width: 1.5px;
 }
 
-.mobile-amoled .rounded-xl.dark\:bg-black,
-.mobile-amoled .rounded-2xl.dark\:bg-black {
+.theme-skin.dark .rounded-xl.dark\:bg-black,
+.theme-skin.dark .rounded-2xl.dark\:bg-black {
   border-radius: 1rem;
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65);
 }
 
-.mobile-amoled .dark\:hover\:bg-white:hover {
-  background-color: #22d3ee;
+.theme-skin.dark .dark\:hover\:bg-white:hover {
+  background-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:hover\:text-black:hover {
-  color: #041018;
+.theme-skin.dark .dark\:hover\:text-black:hover {
+  color: var(--theme-on-accent);
 }
 
-.mobile-amoled .dark\:hover\:bg-neutral-900:hover,
-.mobile-amoled .dark\:hover\:bg-neutral-800:hover {
-  background-color: #162238;
+.theme-skin.dark .dark\:hover\:bg-neutral-900:hover,
+.theme-skin.dark .dark\:hover\:bg-neutral-800:hover {
+  background-color: var(--theme-hover);
 }
 
-.mobile-amoled .dark\:hover\:border-white:hover {
-  border-color: rgba(34, 211, 238, 0.55);
+.theme-skin.dark .dark\:hover\:border-white:hover {
+  border-color: var(--theme-accent-border);
 }
 
-.mobile-amoled input[type="range"].physics-slider {
-  border: 1.5px solid rgba(34, 211, 238, 0.45);
+/* Light Styled Themes (Warm Sepia, Custom Light) */
+.theme-skin:not(.dark) .bg-white {
+  background-color: var(--theme-card);
 }
 
-.mobile-amoled input[type="range"].physics-slider::-webkit-slider-thumb {
-  background: #22d3ee;
-  border: 3px solid #05080f;
-  box-shadow: 0 0 0 2px #22d3ee, 0 0 12px rgba(34, 211, 238, 0.45);
+.theme-skin:not(.dark) .bg-white\/95 {
+  background-color: var(--theme-bg-header);
 }
 
-.mobile-amoled input[type="range"].physics-slider::-moz-range-thumb {
-  background: #22d3ee;
-  border: 3px solid #05080f;
-  box-shadow: 0 0 0 2px #22d3ee, 0 0 12px rgba(34, 211, 238, 0.45);
-}
-
-.mobile-amoled input[type="range"].physics-slider:focus-visible {
-  outline: 3px solid #22d3ee;
-  outline-offset: 4px;
-}
-
-.mobile-amoled .amoled-cyan-text {
-  color: #22d3ee;
-}
-
-.mobile-amoled .amoled-cyan-pill {
-  background-color: rgba(34, 211, 238, 0.14);
-  color: #67e8f9;
-  border-color: rgba(34, 211, 238, 0.35);
-}
-
-.mobile-amoled .lab-scroll::-webkit-scrollbar-thumb {
-  background: #334155;
-}
-
-@keyframes sheetSlideUp {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.sheet-slide-up {
-  animation: sheetSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Touch-friendly bigger slider track & thumb on mobile / coarse pointers */
-@media (max-width: 767px), (pointer: coarse) {
-  input[type="range"].physics-slider {
-    height: 10px;
-  }
-
-  input[type="range"].physics-slider::-webkit-slider-thumb {
-    width: 28px;
-    height: 28px;
-  }
-
-  input[type="range"].physics-slider::-moz-range-thumb {
-    width: 28px;
-    height: 28px;
-  }
-}
-
-/* Soft Dark AMOLED with Cyan Accents Theme Layer */
-html.mobile-amoled,
-html.mobile-amoled body {
-  background-color: #05080f;
-  color: #f1f5f9;
-  color-scheme: dark;
-}
-
-.mobile-amoled .amoled-root-bg {
-  background-color: #05080f;
-  color: #f1f5f9;
-}
-
-.mobile-amoled .dark\:bg-black {
-  background-color: #0d1422;
-}
-
-.mobile-amoled header.dark\:bg-black,
-.mobile-amoled footer.dark\:bg-black {
-  background-color: rgba(5, 8, 15, 0.92);
+.theme-skin:not(.dark) header.bg-white,
+.theme-skin:not(.dark) footer.bg-white {
+  background-color: var(--theme-bg-header);
   backdrop-filter: blur(12px);
 }
 
-.mobile-amoled .dark\:bg-neutral-900 {
-  background-color: #131d31;
+.theme-skin:not(.dark) .bg-neutral-50,
+.theme-skin:not(.dark) .bg-neutral-100 {
+  background-color: var(--theme-elevated);
 }
 
-.mobile-amoled .dark\:bg-neutral-950 {
-  background-color: #090e1a;
+.theme-skin:not(.dark) .bg-black {
+  background-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:bg-white {
-  background-color: #22d3ee;
+.theme-skin:not(.dark) .text-black {
+  color: var(--theme-ink);
 }
 
-.mobile-amoled .dark\:bg-white\/90 {
-  background-color: rgba(34, 211, 238, 0.92);
+.theme-skin:not(.dark) .text-white {
+  color: var(--theme-on-accent);
 }
 
-.mobile-amoled .dark\:text-white {
-  color: #f1f5f9;
+.theme-skin:not(.dark) .text-neutral-600,
+.theme-skin:not(.dark) .text-neutral-700 {
+  color: var(--theme-ink-muted);
 }
 
-.mobile-amoled .dark\:text-black {
-  color: #041018;
+.theme-skin:not(.dark) .border-black {
+  border-color: var(--theme-border);
 }
 
-.mobile-amoled .dark\:text-neutral-300 {
-  color: #cbd5e1;
+.theme-skin:not(.dark) .border-black.bg-black {
+  border-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:text-neutral-400 {
-  color: #94a3b8;
+.theme-skin:not(.dark) .border-neutral-200,
+.theme-skin:not(.dark) .border-neutral-300,
+.theme-skin:not(.dark) .border-neutral-400 {
+  border-color: var(--theme-border-muted);
 }
 
-.mobile-amoled .dark\:border-white {
-  border-color: rgba(148, 163, 184, 0.24);
-}
-
-.mobile-amoled .dark\:border-white.dark\:bg-white,
-.mobile-amoled .dark\:border-white.amoled-cyan-border {
-  border-color: #22d3ee;
-}
-
-.mobile-amoled .dark\:border-neutral-600,
-.mobile-amoled .dark\:border-neutral-700,
-.mobile-amoled .dark\:border-neutral-800 {
-  border-color: rgba(148, 163, 184, 0.2);
-}
-
-.mobile-amoled .border-2.dark\:border-white {
+.theme-skin:not(.dark) .border-2.border-black {
   border-width: 1.5px;
 }
 
-.mobile-amoled .rounded-xl.dark\:bg-black,
-.mobile-amoled .rounded-2xl.dark\:bg-black {
-  border-radius: 1rem;
-  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.72);
+.theme-skin:not(.dark) .hover\:bg-black:hover {
+  background-color: var(--theme-accent);
 }
 
-.mobile-amoled .dark\:hover\:bg-white:hover {
-  background-color: #22d3ee;
+.theme-skin:not(.dark) .hover\:text-white:hover {
+  color: var(--theme-on-accent);
 }
 
-.mobile-amoled .dark\:hover\:text-black:hover {
-  color: #041018;
+.theme-skin:not(.dark) .hover\:bg-neutral-100:hover,
+.theme-skin:not(.dark) .hover\:bg-neutral-200:hover {
+  background-color: var(--theme-hover);
 }
 
-.mobile-amoled .dark\:hover\:bg-neutral-900:hover,
-.mobile-amoled .dark\:hover\:bg-neutral-800:hover {
-  background-color: #162238;
+.theme-skin:not(.dark) .hover\:border-black:hover {
+  border-color: var(--theme-accent-border);
 }
 
-.mobile-amoled .dark\:hover\:border-white:hover {
-  border-color: rgba(34, 211, 238, 0.55);
+/* Theme-Aware Sliders & Accents */
+.theme-skin input[type="range"].physics-slider {
+  border: 1.5px solid var(--theme-accent-border);
 }
 
-.mobile-amoled input[type="range"].physics-slider {
-  border: 1.5px solid rgba(34, 211, 238, 0.45);
+.theme-skin input[type="range"].physics-slider::-webkit-slider-thumb {
+  background: var(--theme-accent);
+  border: 3px solid var(--theme-bg);
+  box-shadow: 0 0 0 2px var(--theme-accent), 0 0 10px var(--theme-accent-glow);
 }
 
-.mobile-amoled input[type="range"].physics-slider::-webkit-slider-thumb {
-  background: #22d3ee;
-  border: 3px solid #05080f;
-  box-shadow: 0 0 0 2px #22d3ee, 0 0 12px rgba(34, 211, 238, 0.45);
+.theme-skin input[type="range"].physics-slider::-moz-range-thumb {
+  background: var(--theme-accent);
+  border: 3px solid var(--theme-bg);
+  box-shadow: 0 0 0 2px var(--theme-accent), 0 0 10px var(--theme-accent-glow);
 }
 
-.mobile-amoled input[type="range"].physics-slider::-moz-range-thumb {
-  background: #22d3ee;
-  border: 3px solid #05080f;
-  box-shadow: 0 0 0 2px #22d3ee, 0 0 12px rgba(34, 211, 238, 0.45);
-}
-
-.mobile-amoled input[type="range"].physics-slider:focus-visible {
-  outline: 3px solid #22d3ee;
+.theme-skin input[type="range"].physics-slider:focus-visible {
+  outline: 3px solid var(--theme-accent);
   outline-offset: 4px;
 }
 
-.mobile-amoled .amoled-cyan-text {
-  color: #22d3ee;
+.theme-skin .amoled-cyan-text,
+.theme-skin .theme-accent-text {
+  color: var(--theme-accent);
 }
 
-.mobile-amoled .amoled-cyan-pill {
-  background-color: rgba(34, 211, 238, 0.14);
-  color: #67e8f9;
-  border-color: rgba(34, 211, 238, 0.35);
+.theme-skin .amoled-cyan-pill,
+.theme-skin .theme-accent-pill {
+  background-color: var(--theme-accent-soft);
+  color: var(--theme-accent);
+  border-color: var(--theme-accent-border);
 }
 
-.mobile-amoled .lab-scroll::-webkit-scrollbar-thumb {
-  background: #334155;
+.theme-skin .lab-scroll::-webkit-scrollbar-thumb {
+  background: var(--theme-ink-muted);
 }
 
 @keyframes sheetSlideUp {
@@ -495,7 +433,9 @@ button, a {
   html,
   body,
   .dark,
-  .dark body {
+  .dark body,
+  html.theme-skin,
+  html.theme-skin body {
     background: #ffffff !important;
     color: #000000 !important;
     letter-spacing: 0 !important;

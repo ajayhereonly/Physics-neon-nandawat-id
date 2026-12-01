@@ -31,34 +31,68 @@
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem('physicalive_theme_pref_v2') || 'auto';
+          var v3 = localStorage.getItem('physicalive_theme_pref_v3');
+          var v2 = localStorage.getItem('physicalive_theme_pref_v2');
           var legacy = localStorage.getItem('physicalive_bw_polarity');
+          var pref = v3 || v2 || 'auto';
+          if (pref === 'mobile-amoled') pref = 'amoled-cyan';
+          else if (pref === 'light') pref = 'ink-light';
+          else if (pref === 'dark') pref = 'chalk';
+
           var isMobile =
             window.matchMedia('(max-width: 767px)').matches ||
             (window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024);
-          var isAmoled = pref === 'mobile-amoled' || (pref === 'auto' && isMobile);
-          var isDark =
-            isAmoled ||
-            pref === 'dark' ||
-            (pref === 'auto' && !isMobile && legacy === 'dark');
+
+          var eff = pref;
+          if (pref === 'auto') {
+            eff = isMobile ? 'amoled-cyan' : legacy === 'dark' ? 'chalk' : 'ink-light';
+          }
+
+          var presets = {
+            'amoled-cyan': { bg: '#05080F', surface: '#0D1422', accent: '#22D3EE', ink: '#F1F5F9', skin: true },
+            'midnight-emerald': { bg: '#050D0B', surface: '#0C1B17', accent: '#34D399', ink: '#ECFDF5', skin: true },
+            nord: { bg: '#242933', surface: '#2E3440', accent: '#88C0D0', ink: '#ECEFF4', skin: true },
+            'warm-sepia': { bg: '#FBF6EE', surface: '#F2E9DB', accent: '#C2410C', ink: '#2A1D12', skin: true },
+            chalk: { bg: '#111518', surface: '#191F24', accent: '#F8FAFC', ink: '#F8FAFC', skin: true },
+            'ink-light': { bg: '#FFFFFF', surface: '#FFFFFF', accent: '#000000', ink: '#000000', skin: false }
+          };
+
+          var chosen = presets[eff] || presets['amoled-cyan'];
+          if (eff === 'custom') {
+            var rawCustom = localStorage.getItem('physicalive_custom_theme_v1');
+            var c = rawCustom ? JSON.parse(rawCustom) : {};
+            var bg = /^#[0-9a-fA-F]{6}$/.test(c.bg || '') ? c.bg : '#090D16';
+            var surface = /^#[0-9a-fA-F]{6}$/.test(c.surface || '') ? c.surface : '#111A2B';
+            var accent = /^#[0-9a-fA-F]{6}$/.test(c.accent || '') ? c.accent : '#38BDF8';
+            var n = parseInt(bg.slice(1), 16);
+            var lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+            chosen = { bg: bg, surface: surface, accent: accent, ink: lum < 0.42 ? '#F8FAFC' : '#090D16', skin: true };
+          }
+
+          var nb = parseInt(chosen.bg.slice(1), 16);
+          var isDark = (0.2126 * ((nb >> 16) & 255) + 0.7152 * ((nb >> 8) & 255) + 0.0722 * (nb & 255)) / 255 < 0.42;
+          var na = parseInt(chosen.accent.slice(1), 16);
+          var accLum = (0.2126 * ((na >> 16) & 255) + 0.7152 * ((na >> 8) & 255) + 0.0722 * (na & 255)) / 255;
+          var onAccent = accLum > 0.34 ? '#041018' : '#FFFFFF';
+
+          var root = document.documentElement;
+          root.classList.toggle('dark', isDark);
+          root.classList.toggle('theme-skin', !!chosen.skin);
+          root.classList.toggle('mobile-amoled', eff === 'amoled-cyan');
+          root.style.setProperty('--theme-bg', chosen.bg);
+          root.style.setProperty('--theme-bg-header', chosen.bg);
+          root.style.setProperty('--theme-card', chosen.surface);
+          root.style.setProperty('--theme-ink', chosen.ink);
+          root.style.setProperty('--theme-accent', chosen.accent);
+          root.style.setProperty('--theme-on-accent', onAccent);
+
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (isDark) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-          if (isAmoled) {
-            document.documentElement.classList.add('mobile-amoled');
-            if (meta) meta.setAttribute('content', '#05080f');
-          } else {
-            document.documentElement.classList.remove('mobile-amoled');
-            if (meta) meta.setAttribute('content', isDark ? '#000000' : '#ffffff');
-          }
+          if (meta) meta.setAttribute('content', chosen.bg);
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-white text-black dark:bg-black dark:text-white antialiased selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black">
+  <body class="bg-white text-black dark:bg-black dark:text-white antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -22,6 +22,7 @@ import {
   LanguageMode,
   LiveSimTelemetry,
   PhysicsSimulation,
+  ResolvedThemeTokens,
   SceneMode,
   ThemeMode,
 } from '../types/physics';
@@ -69,6 +70,7 @@ interface FullScreenExperimentModalProps {
   stepToken: number;
   theme: ThemeMode;
   isAmoled?: boolean;
+  themeTokens?: ResolvedThemeTokens;
   language: LanguageMode;
   onTelemetry: (t: LiveSimTelemetry) => void;
   lastChangedVarKey?: string | null;
@@ -111,6 +113,7 @@ export const FullScreenExperimentModal: React.FC<FullScreenExperimentModalProps>
   stepToken,
   theme,
   isAmoled = false,
+  themeTokens,
   language,
   onTelemetry,
   lastChangedVarKey,
@@ -352,6 +355,7 @@ export const FullScreenExperimentModal: React.FC<FullScreenExperimentModalProps>
               showGrid={showGrid}
               theme={theme}
               isAmoled={isAmoled}
+              themeTokens={themeTokens}
               language={language}
               sceneMode={sceneMode}
               resetToken={resetToken}
@@ -374,6 +378,7 @@ export const FullScreenExperimentModal: React.FC<FullScreenExperimentModalProps>
               showGrid={showGrid}
               theme={theme}
               isAmoled={isAmoled}
+              themeTokens={themeTokens}
               language={language}
               sceneMode={sceneMode}
               resetToken={resetToken}
@@ -442,6 +447,7 @@ export const FullScreenExperimentModal: React.FC<FullScreenExperimentModalProps>
             <div className="space-y-3">
               {simulation.variables.map((v) => {
                 const val = params[v.key] ?? v.defaultValue;
+                const pct = v.max === v.min ? 50 : ((val - v.min) / (v.max - v.min)) * 100;
                 return (
                   <div key={v.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -460,7 +466,10 @@ export const FullScreenExperimentModal: React.FC<FullScreenExperimentModalProps>
                       step={v.step}
                       value={val}
                       onChange={(e) => onParamChange(v.key, Number(e.target.value))}
-                      className="w-full accent-black dark:accent-white cursor-pointer"
+                      className="physics-slider"
+                      style={{
+                        background: `linear-gradient(to right, var(--theme-accent, #000000) ${pct}%, var(--theme-slider-empty, #e5e5e5) ${pct}%)`,
+                      }}
                     />
                   </div>
                 );
